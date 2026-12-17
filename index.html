@@ -107,6 +107,20 @@ nav button.on{color:var(--g);background:#22c55e17}
    <div class="chips" data-for="per"><button class="chip">1</button><button class="chip">2</button><button class="chip">5</button><button class="chip">10</button></div></div>
  </div>
  <div style="margin-top:12px;max-width:320px"><div><label for="start">First trading date</label><input id="start" type="date"></div></div>
+ <div class="card" style="margin-top:14px;border-left:3px solid var(--g)">
+  <h2>Projection Calculator</h2>
+  <p class="note" style="margin-bottom:12px">Estimated results using one winning trade every day and reinvesting the balance.</p>
+  <div class="grid g3">
+   <div class="stat"><span class="k">Trade amount (first day)</span><b id="c-trade"></b></div>
+   <div class="stat"><span class="k">Daily net profit (first day)</span><b id="c-daily" class="pos"></b></div>
+   <div class="stat"><span class="k">Daily growth</span><b id="c-growth"></b></div>
+  </div>
+  <div class="grid g3" style="margin-top:12px">
+   <div class="stat"><span class="k">Total profit</span><b id="c-profit" class="pos"></b></div>
+   <div class="stat hero"><span class="k">Projected balance</span><b id="c-total"></b></div>
+   <div class="stat"><span class="k">After days</span><b id="c-days"></b></div>
+  </div>
+ </div>
  <p class="note" style="margin-top:12px">Projection assumes one winning trade per day: trade amount (% of balance) × market payout (%). Actual results can be losses and will differ; this is only a hypothetical calculation.</p>
 </section>
 
@@ -204,7 +218,15 @@ function rOver(){const P=proj(),c=Math.min(Math.max(S.cur,1),S.days),e=P[c-1].en
  $('o-total').textContent=money(e);$('o-day').textContent=c+' of '+S.days;
  $('o-pct').textContent=(pr>=0?'+':'')+(pr/S.balance*100).toFixed(2)+'%';$('o-pct').className=cls(pr);$('o-days').textContent=S.days;
  document.querySelectorAll('.chips[data-for]').forEach(g=>g.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',+b.textContent===+$(g.dataset.for).value&&!$(g.dataset.for).classList.contains('bad'))))}
-function rCalc(){}
+function rCalc(){
+ const P=proj(),first=P[0],last=P[P.length-1],profit=last.end-S.balance;
+ $('c-trade').textContent=money(S.balance*S.per/100);
+ $('c-daily').textContent=money(first.net);
+ $('c-growth').textContent=(S.per*S.market/100).toFixed(2)+'%';
+ $('c-profit').textContent=money(profit);
+ $('c-total').textContent=money(last.end);
+ $('c-days').textContent=S.days+' days';
+}
 let per='daily';
 function sheetRows(){
  const P=proj(),groups=[];
