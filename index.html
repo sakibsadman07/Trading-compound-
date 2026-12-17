@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trading Calculator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#070b16;--card:#0f1628;--card2:#141d33;--line:#1f2b47;--tx:#eef2fb;--mu:#8b97b3;--g:#1fd18b;--r:#ff5470;--b:#4f8cff;--rad:16px}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1000px 500px at 80% -10%,#12234a55,transparent),var(--bg);color:var(--tx);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;padding:16px clamp(14px,3vw,32px);border-bottom:1px solid var(--line);position:sticky;top:0;background:#070b16ee;backdrop-filter:blur(8px);z-index:5}
+.logo{font-weight:800;letter-spacing:.06em;font-size:18px}.logo i{color:var(--g);font-style:normal}
+.hd{display:flex;gap:22px;flex-wrap:wrap}.hd small{display:block;color:var(--mu);font-size:12px}.hd b{font-size:18px}
+main{padding:clamp(12px,3vw,32px);max-width:1500px;margin:auto;display:grid;gap:18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);padding:18px;min-width:0}
+.kpi small{color:var(--mu)}.kpi b{display:block;font-size:clamp(22px,3vw,30px);margin-top:4px;font-variant-numeric:tabular-nums}
+.pos{color:var(--g)}.neg{color:var(--r)}
+.grid{display:grid;grid-template-columns:340px 1fr;gap:18px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
+.charts .card{height:300px;display:flex;flex-direction:column}.charts canvas{flex:1;min-height:0}
+h2{margin:0 0 12px;font-size:16px}h3{margin:0 0 8px;font-size:14px;color:var(--mu);font-weight:600}
+label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}
+input,select,button{font:inherit;color:var(--tx);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--b);outline-offset:1px}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.chips button{width:auto;padding:4px 10px;font-size:12px;border-radius:99px}
+.chips button.on{background:var(--b);border-color:var(--b)}
+button{cursor:pointer;width:auto;transition:background .15s}button:hover{background:#1c2845}
+.btn-g{background:var(--g);color:#04130c;border:0;font-weight:700}.btn-g:hover{background:#3be0a0}.btn-r{color:var(--r)}
+.sw{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:14px;color:var(--tx)}
+.sw input{appearance:none;width:44px;height:24px;border-radius:99px;padding:0;position:relative;cursor:pointer;transition:.2s}
+.sw input::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}
+.sw input:checked{background:var(--g);border-color:var(--g)}.sw input:checked::after{left:22px}
+.err{color:var(--r);font-size:12px;min-height:16px;margin-top:8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.stats div{background:var(--card2);border-radius:12px;padding:10px 12px}.stats small{color:var(--mu);display:block;font-size:12px}.stats b{font-variant-numeric:tabular-nums}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.tools input,.tools select{width:auto;flex:1;min-width:140px}
+.tw{overflow:auto;max-height:560px;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:13.5px;white-space:nowrap}
+th,td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+th{position:sticky;top:0;background:#16213a;cursor:pointer;user-select:none}tbody tr:nth-child(even){background:#0c1325}
+tr.p td.net{color:var(--g);background:#1fd18b12}tr.l td.net{color:var(--r);background:#ff547012}
+tfoot td{position:sticky;bottom:0;background:#16213a;font-weight:700}
+.sc{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;align-items:end}
+.note{color:var(--mu);font-size:13.5px}.note li{margin:4px 0}
+.hide{display:none}.off{display:none!important}
+.tabs{display:flex;gap:6px;width:100%;overflow-x:auto;padding-bottom:2px}.tabs button{white-space:nowrap;border-radius:99px;padding:7px 16px;color:var(--mu)}.tabs button.on{background:var(--g);border-color:var(--g);color:#04130c;font-weight:700}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+@media print{.tabs{display:none}body{background:#fff;color:#000}header .hd,.nop,.charts{display:none}header{position:static;background:#fff}.card{border:1px solid #bbb;background:#fff}.tw{max-height:none;overflow:visible}th,tfoot td{background:#eee;position:static}tr.p td.net{color:#087}tr.l td.net{color:#c00}.pos{color:#087}.neg{color:#c00}tbody tr:nth-child(even){background:#f6f6f6}}
+</style></head><body>
+<header><div class="logo">TRADING <i>CALCULATOR</i></div>
+<div class="hd"><div><small>Current balance</small><b id="hBal">–</b></div><div><small>Selected period</small><b id="hPer">–</b></div></div>
+<nav class="tabs nop" id="tabs"><button data-go="dash">Dashboard</button><button data-go="charts">Charts</button><button data-go="sheet">Daily sheet</button><button data-go="sc">Scenarios</button><button data-go="how">Guide</button></nav></header>
+<main>
+<section class="cards" data-t="dash">
+<div class="card kpi"><small>Starting balance</small><b id="kStart"></b></div>
+<div class="card kpi"><small>Total profit</small><b id="kProfit"></b></div>
+<div class="card kpi"><small>Final balance</small><b id="kFinal"></b></div>
+<div class="card kpi"><small>Growth</small><b id="kGrowth"></b></div></section>
+
+<section class="grid" data-t="dash">
+<div class="card nop"><h2>Settings</h2>
+<label for="bal">Initial balance ($)</label><input id="bal" type="number" min="0" step="any">
+<label for="mode">Investment mode</label><select id="mode"><option value="fixed">Fixed amount per trade</option><option value="pct">Percentage of current balance</option><option value="custom">Custom amount</option></select>
+<div id="invBox"><label for="inv" id="invLbl">Investment per trade ($)</label><input id="inv" type="number" min="0" step="any"></div>
+<label for="trades">Daily trade count</label><input id="trades" type="number" min="0" step="1">
+<label for="daysSel">Trading days</label>
+<div class="row"><select id="daysSel"></select><input id="days" type="number" min="1" max="3650" step="1" class="hide"></div>
+<label for="payout">Market return (%)</label><input id="payout" type="number" min="0" step="any">
+<div class="chips" id="pChips"></div>
+<div class="row"><div><label for="win">Winning trades (%)</label><input id="win" type="number" min="0" max="100" step="any"></div><div><label for="loss">Losing trades (%)</label><input id="loss" type="number" min="0" max="100" step="any"></div></div>
+<label for="start">Start date</label><input id="start" type="date">
+<label class="sw">Daily profit reinvestment <input id="reinvest" type="checkbox"></label>
+<label class="sw">Compounding mode <input id="compound" type="checkbox"></label>
+<div class="err" id="err"></div>
+<div class="row"><button class="btn-r" id="reset">Reset all</button></div></div>
+
+<div style="display:grid;gap:18px;min-width:0">
+<div class="card nop"><h2>Day result</h2><p class="note">Pick a day and mark it as a profit day or a loss day. All later days recalculate automatically.</p>
+<div class="row"><div><label for="od">Day number</label><input id="od" type="number" min="1" step="1" value="1"></div><div><label for="ow">Winning trades that day</label><input id="ow" type="number" min="0" step="1" placeholder="e.g. 7"></div></div>
+<div class="tools" style="margin:12px 0 0"><button id="oP" class="btn-g">Profit day (all win)</button><button id="oL" class="btn-r">Loss day (all lose)</button><button id="oS">Save result</button><button id="oC">Clear day</button></div>
+<div class="err" id="oerr"></div><div class="stats" id="ovInfo"></div><div class="chips" id="ovList"></div></div>
+<div class="card"><h2>Analytics</h2><div class="stats" id="stats"></div></div>
+</div></section>
+
+<section class="charts" data-t="charts"><div class="card" style="grid-column:1/-1;height:360px"><h3>Balance growth</h3><canvas id="c1"></canvas></div><div class="card"><h3>Daily profit</h3><canvas id="c2"></canvas></div>
+<div class="card"><h3>Daily loss</h3><canvas id="c3"></canvas></div>
+<div class="card"><h3>Profit vs loss</h3><canvas id="c4"></canvas></div></section>
+
+<section class="card" data-t="sheet"><h2>Daily trading sheet</h2>
+<div class="tools nop"><input id="q" type="search" placeholder="Search day, date or amount"><select id="flt"><option value="all">All days</option><option value="p">Net profit only</option><option value="l">Net loss only</option></select>
+<button id="csv" class="btn-g">Download CSV</button><button id="print">Print / PDF</button></div>
+<div class="tw"><table><thead><tr id="thead"></tr></thead><tbody id="tb"></tbody><tfoot id="tf"></tfoot></table></div>
+<p class="note nop">Click a column header to sort (click again to reverse). CSV opens directly in Excel. For PDF, choose "Save as PDF" in the print dialog.</p></section>
+
+<section class="card nop" data-t="sc"><h2>Scenario comparison</h2>
+<p class="note">Each scenario reuses your settings above but overrides market return and win rate.</p>
+<div class="sc"><div><label for="sn">Name</label><input id="sn" placeholder="Scenario D"></div><div><label for="sp">Return (%)</label><input id="sp" type="number" min="0" step="any" value="85"></div><div><label for="sw">Win (%)</label><input id="sw" type="number" min="0" max="100" step="any" value="60"></div><button id="sadd" class="btn-g">Add scenario</button></div>
+<div class="tw" style="margin-top:14px"><table><thead><tr><th>Scenario</th><th>Return</th><th>Win rate</th><th>Total profit</th><th>Final balance</th><th>Growth</th><th></th></tr></thead><tbody id="sb"></tbody></table></div></section>
+
+<section class="card" data-t="how"><h2>How it is calculated</h2><ul class="note">
+<li><b>Payout is not probability.</b> A win pays investment × market return (e.g. $10 at 80% = +$8). A loss costs the full investment (−$10). Win % is your own assumption, set separately.</li>
+<li>Each day: winning trades = round(trades × win%), losing trades = the rest. Daily profit = wins × investment × return; daily loss = losses × investment; net = profit − loss.</li>
+<li>Each day starts from the previous day's ending balance. Amounts are rounded to cents every day.</li>
+<li><b>Reinvestment ON:</b> trade size is based on the current balance. <b>OFF:</b> trade size stays based on the initial balance (profits are not used to size trades).</li>
+<li><b>Compounding ON</b> scales fixed/custom amounts by balance ÷ initial balance; percentage mode always uses the sizing balance. If a day's total stake exceeds the balance, trade size is capped so the balance never goes below zero.</li>
+<li><b>Day result box:</b> a day you set there (✎ in the sheet) uses your real winning-trade count instead of the win %. Every later day starts from that day's ending balance, so investment size, total needed and profit all update automatically.</li>
+<li>Results are an expected-value projection from your assumptions, not a prediction or financial advice. Real trading carries risk of loss.</li></ul></section>
+</main>
+<script>
+const $=id=>document.getElementById(id),KEY="tcalc.v1";
+const DEF={bal:1000,inv:10,mode:"fixed",trades:10,daysSel:"30",days:30,payout:80,win:60,loss:40,start:new Date().toISOString().slice(0,10),reinvest:true,compound:false,ov:{},sc:[{n:"Scenario A",p:70,w:60},{n:"Scenario B",p:80,w:60},{n:"Scenario C",p:90,w:60}]};
+let S=Object.assign({},DEF),sortK="day",sortD=1,charts={},rows=[];
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x)S=Object.assign({},DEF,x)}catch(e){}
+const r2=x=>Math.round((x+Number.EPSILON)*100)/100,num=(v,d=0)=>{v=parseFloat(v);return isFinite(v)?v:d};
+const $$=x=>(x<0?"-$":"$")+Math.abs(x).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}),pc=x=>(x>=0?"+":"")+x.toFixed(2)+"%";
+const addDays=(d,n)=>{const t=new Date(d+"T00:00:00");t.setDate(t.getDate()+n);return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")};
+function sim(c){const out=[];let b=c.bal;const dw=Math.round(c.trades*c.win/100);
+ for(let i=0;i<c.days;i++){const o=c.ov&&c.ov[i+1],wins=o!=null?Math.min(c.trades,o):dw,los=c.trades-wins;const base=c.reinvest?b:c.bal;let inv=c.mode==="pct"?base*c.inv/100:(c.compound&&c.bal>0?c.inv*base/c.bal:c.inv);
+  inv=r2(inv);if(c.trades>0&&inv*c.trades>b)inv=Math.max(0,Math.floor(b/c.trades*100)/100);
+  const p=r2(wins*inv*c.payout/100),l=r2(los*inv),net=r2(p-l),end=r2(b+net);
+  out.push({day:i+1,date:addDays(c.start,i),sb:b,inv,w:wins,l:los,p,ls:l,net,end,ov:o!=null});b=end}
+ return out}
+function cfg(o={}){return Object.assign({bal:S.bal,inv:S.mode==="custom"?S.cinv:S.inv,mode:S.mode==="pct"?"pct":"fixed",trades:S.trades,days:S.daysSel==="custom"?S.days:+S.daysSel,payout:S.payout,win:S.win,start:S.start,reinvest:S.reinvest,compound:S.compound,ov:S.ov},o)}
+function validate(){const e=[];
+ if(!(S.bal>=0)){S.bal=0;e.push("Balance can't be negative.")}
+ if(!(S.inv>=0)){S.inv=0;e.push("Investment can't be negative.")}
+ if(S.mode==="pct"&&S.inv>100){S.inv=100;e.push("Percentage is capped at 100%.")}
+ S.trades=Math.max(0,Math.floor(S.trades)||0);S.days=Math.min(3650,Math.max(1,Math.floor(S.days)||1));
+ S.payout=Math.max(0,S.payout);S.win=Math.min(100,Math.max(0,S.win));S.loss=r2(100-S.win);
+ if(!S.ov)S.ov={};Object.keys(S.ov).forEach(k=>{if(+k>S.days&&S.daysSel==="custom"||+k>+S.daysSel&&S.daysSel!=="custom"||S.ov[k]==null)delete S.ov[k];else S.ov[k]=Math.min(S.trades,Math.max(0,Math.floor(S.ov[k])))});if(!S.start)S.start=DEF.start;$("err").textContent=e.join(" ")}
+function fill(){["bal","inv","trades","days","payout","win","loss","start"].forEach(k=>$(k).value=S[k]);
+ $("mode").value=S.mode;$("daysSel").value=S.daysSel;$("days").classList.toggle("hide",S.daysSel!=="custom");
+ $("reinvest").checked=S.reinvest;$("compound").checked=S.compound;
+ $("invLbl").textContent=S.mode==="pct"?"Investment per trade (% of balance)":S.mode==="custom"?"Custom amount per trade ($)":"Investment per trade ($)";
+ [...$("pChips").children].forEach(b=>b.classList.toggle("on",+b.dataset.v===S.payout))}
+function charts_(){const lab=rows.map(r=>"D"+r.day),G="#1fd18b",R="#ff5470";
+ const mk=(id,type,data,opt={})=>{if(charts[id]){charts[id].data=data;charts[id].update();return}
+  charts[id]=new Chart($(id),{type,data,options:Object.assign({responsive:true,maintainAspectRatio:false,animation:{duration:400},interaction:{mode:"index",intersect:false},plugins:{legend:{labels:{color:"#8b97b3"}}},scales:{x:{ticks:{color:"#8b97b3",maxTicksLimit:12},grid:{color:"#1f2b4755"}},y:{ticks:{color:"#8b97b3"},grid:{color:"#1f2b4755"}}}},opt)})};
+ mk("c1","line",{labels:["Start",...lab],datasets:[{label:"Balance ($)",data:[rows[0].sb,...rows.map(r=>r.end)],borderColor:G,backgroundColor:"#1fd18b22",fill:true,tension:.3,pointRadius:rows.length>60?0:3}]});
+ mk("c2","bar",{labels:lab,datasets:[{label:"Daily profit ($)",data:rows.map(r=>r.p),backgroundColor:G}]});
+ mk("c3","bar",{labels:lab,datasets:[{label:"Daily loss ($)",data:rows.map(r=>r.ls),backgroundColor:R}]});
+ const tp=rows.reduce((a,r)=>a+r.p,0),tl=rows.reduce((a,r)=>a+r.ls,0);
+ mk("c4","doughnut",{labels:["Winning amount","Losing amount"],datasets:[{data:[r2(tp),r2(tl)],backgroundColor:[G,R],borderColor:"#0f1628"}]},{scales:{}})}
+function table(){const q=$("q").value.trim().toLowerCase(),f=$("flt").value;
+ let v=rows.filter(r=>(f==="all"||(f==="p"?r.net>0:r.net<0))&&(!q||[r.day,r.date,r.sb,r.inv,r.p,r.ls,r.net,r.end].join(" ").toLowerCase().includes(q)));
+ v.sort((a,b)=>(a[sortK]-b[sortK])*sortD);
+ const H=[["day","Day"],["date","Date"],["sb","Starting balance"],["inv","Investment"],["w","Win trades"],["l","Loss trades"],["p","Daily profit"],["ls","Daily loss"],["net","Net profit"],["end","Ending balance"]];
+ $("thead").innerHTML=H.map(([k,t])=>`<th data-k="${k}">${t}${sortK===k?(sortD>0?" ▲":" ▼"):""}</th>`).join("");
+ $("thead").querySelectorAll("th").forEach(th=>th.onclick=()=>{const k=th.dataset.k;if(k==="date")return sortK="day",table();sortD=sortK===k?-sortD:1;sortK=k;table()});
+ $("tb").innerHTML=v.length?v.map(r=>`<tr class="${r.net>=0?"p":"l"}"><td>${r.day}${r.ov?" ✎":""}</td><td>${r.date}</td><td>${$$(r.sb)}</td><td>${$$(r.inv)}</td><td>${r.w}</td><td>${r.l}</td><td>${$$(r.p)}</td><td>${$$(r.ls)}</td><td class="net">${$$(r.net)}</td><td>${$$(r.end)}</td></tr>`).join(""):`<tr><td colspan="10" style="text-align:center;color:var(--mu)">No days match your search or filter.</td></tr>`;
+ const s=k=>rows.reduce((a,r)=>a+r[k],0);
+ $("tf").innerHTML=`<tr><td>TOTAL</td><td>${rows.length} days</td><td>${$$(rows[0].sb)}</td><td>–</td><td>${s("w")}</td><td>${s("l")}</td><td>${$$(r2(s("p")))}</td><td>${$$(r2(s("ls")))}</td><td class="${s("net")>=0?"pos":"neg"}">${$$(r2(s("net")))}</td><td>${$$(rows.at(-1).end)}</td></tr>`}
+function scen(){$("sb").innerHTML=S.sc.map((c,i)=>{const r=sim(cfg({payout:c.p,win:c.w})),f=r.at(-1).end,t=r2(f-S.bal),g=S.bal>0?t/S.bal*100:0;
+ return `<tr><td>${c.n.replace(/[<>&]/g,"")}</td><td>${c.p}%</td><td>${c.w}%</td><td class="${t>=0?"pos":"neg"}">${$$(t)}</td><td>${$$(f)}</td><td class="${g>=0?"pos":"neg"}">${pc(g)}</td><td><button data-i="${i}" class="btn-r">Remove</button></td></tr>`}).join("")||`<tr><td colspan="7" style="text-align:center;color:var(--mu)">No scenarios yet. Add one above.</td></tr>`;
+ $("sb").querySelectorAll("button").forEach(b=>b.onclick=()=>{S.sc.splice(+b.dataset.i,1);save();scen()})}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function render(){validate();fill();save();rows=sim(cfg());const L=rows.at(-1),tp=r2(L.end-S.bal),g=S.bal>0?tp/S.bal*100:0;
+ $("kStart").textContent=$$(S.bal);$("kProfit").textContent=$$(tp);$("kProfit").className=tp>=0?"pos":"neg";$("kFinal").textContent=$$(L.end);
+ $("kGrowth").textContent=pc(g);$("kGrowth").className=g>=0?"pos":"neg";
+ const today=new Date().toISOString().slice(0,10),cur=today<rows[0].date?S.bal:today>L.date?L.end:rows.find(r=>r.date===today).end;
+ $("hBal").textContent=$$(cur);$("hPer").textContent=rows.length+" days · "+rows[0].date+" to "+L.date;
+ const best=rows.reduce((a,r)=>r.net>a.net?r:a),worst=rows.reduce((a,r)=>r.net<a.net?r:a),wp=r2(rows.reduce((a,r)=>a+r.p,0)),wl=r2(rows.reduce((a,r)=>a+r.ls,0));
+ const st=[["Total growth",pc(g),g],["Best profit day","Day "+best.day+" · "+$$(best.net),best.net],["Worst loss day",worst.net<0?"Day "+worst.day+" · "+$$(worst.net):"No losing day",worst.net<0?-1:0],["Average daily profit",$$(r2(tp/rows.length)),tp],["Total winning amount",$$(wp),1],["Total losing amount",$$(wl),-1],["Winning trades",rows.reduce((a,r)=>a+r.w,0),0],["Losing trades",rows.reduce((a,r)=>a+r.l,0),0],["Profit per winning trade",$$(r2(rows[0].inv*S.payout/100)),1],["Net daily profit (day 1)",$$(rows[0].net),rows[0].net]];
+ $("stats").innerHTML=st.map(([a,b,c])=>`<div><small>${a}</small><b class="${c>0?"pos":c<0?"neg":""}">${b}</b></div>`).join("");
+ charts_();table();scen();ovBox()}
+// events
+$("daysSel").innerHTML=[7,15,20,30,60,90,180,365].map(d=>`<option value="${d}">${d} days</option>`).join("")+`<option value="custom">Custom days…</option>`;
+$("pChips").innerHTML=[70,80,85,90,95].map(p=>`<button data-v="${p}">${p}%</button>`).join("");
+$("pChips").onclick=e=>{if(e.target.dataset.v){S.payout=+e.target.dataset.v;render()}};
+["bal","inv","trades","days","payout","start"].forEach(k=>$(k).addEventListener("input",()=>{S[k]=k==="start"?$(k).value:num($(k).value);if(k==="inv"&&S.mode==="custom")S.cinv=S.inv;validate0(k)}));
+function validate0(k){const keep=document.activeElement===$(k);const v=$(k).value;validate();save();const sv=S[k];fill();if(keep&&String(sv)!==v&&v!==""&&num(v)===sv)$(k).value=v;else if(keep&&v!==""&&num(v)>=0&&k!=="start")$(k).value=v;rows=null;renderQuiet()}
+function renderQuiet(){const a=document.activeElement,v=a&&a.value,id=a&&a.id;render();if(id&&["bal","inv","trades","days","payout","win","loss"].includes(id)&&v!==""&&num(v)===num($(id).value))$(id).value=v}
+$("win").addEventListener("input",()=>{S.win=num($("win").value);renderQuiet()});
+$("loss").addEventListener("input",()=>{S.win=100-num($("loss").value);renderQuiet()});
+$("mode").onchange=()=>{S.mode=$("mode").value;render()};
+$("daysSel").onchange=()=>{S.daysSel=$("daysSel").value;render()};
+$("reinvest").onchange=()=>{S.reinvest=$("reinvest").checked;render()};
+$("compound").onchange=()=>{S.compound=$("compound").checked;render()};
+$("q").oninput=table;$("flt").onchange=table;
+$("reset").onclick=()=>{if(confirm("Reset all settings and scenarios?")){S=JSON.parse(JSON.stringify(DEF));render()}};
+$("print").onclick=()=>{show("sheet");window.print()};
+$("csv").onclick=()=>{const h=["Day","Date","Starting Balance","Investment","Win Trades","Loss Trades","Daily Profit","Daily Loss","Net Profit","Ending Balance"];
+ const L=rows.map(r=>[r.day,r.date,r.sb,r.inv,r.w,r.l,r.p,r.ls,r.net,r.end].join(","));
+ const s=k=>r2(rows.reduce((a,r)=>a+r[k],0));L.push(["TOTAL",rows.length+" days",rows[0].sb,"",s("w"),s("l"),s("p"),s("ls"),s("net"),rows.at(-1).end].join(","));
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+h.join(",")+"\n"+L.join("\n")],{type:"text/csv"}));a.download="trading-report-"+S.start+".csv";document.body.appendChild(a);a.click();a.remove()};
+$("sadd").onclick=()=>{const p=num($("sp").value,-1),w=num($("sw").value,-1);if(p<0||w<0||w>100){$("sp").focus();return}
+ S.sc.push({n:$("sn").value.trim()||"Scenario "+String.fromCharCode(65+S.sc.length%26),p,w});$("sn").value="";save();scen()};
+if(S.mode==="custom"&&S.cinv==null)S.cinv=S.inv;
+function ovBox(){const keys=Object.keys(S.ov).map(Number).sort((a,b)=>a-b),last=keys.length?keys.at(-1):0,nx=rows[last];
+ const t=(a,b,c)=>`<div><small>${a}</small><b class="${c>0?"pos":c<0?"neg":""}">${b}</b></div>`;let h="";
+ if(last){const r=rows[last-1];h+=t("Day "+last+" result",$$(r.net),r.net)+t("Balance after day "+last,$$(r.end),0)}
+ if(nx){h+=t("Day "+nx.day+" starting balance",$$(nx.sb),0)+t("Invest per trade",$$(nx.inv),0)+t("Total needed that day",$$(r2(nx.inv*S.trades)),0)+t("Profit if all win",$$(r2(nx.inv*S.trades*S.payout/100)),1)+t("Loss if all lose",$$(r2(nx.inv*S.trades)),-1)}
+ else h+=t("Period finished. Final balance",$$(rows.at(-1).end),rows.at(-1).end-S.bal);
+ $("ovInfo").innerHTML=h;
+ $("ovList").innerHTML=keys.map(k=>`<button data-k="${k}">Day ${k}: ${S.ov[k]}W / ${S.trades-S.ov[k]}L ✕</button>`).join("")}
+function setOv(w){const d=Math.floor(num($("od").value,0));
+ if(d<1||d>rows.length){$("oerr").textContent="Day must be between 1 and "+rows.length+".";return}
+ if(w==="clear")delete S.ov[d];else{w=Math.floor(num(w,-1));if(w<0||w>S.trades){$("oerr").textContent="Winning trades must be between 0 and "+S.trades+".";return}S.ov[d]=w}
+ $("oerr").textContent="";render()}
+$("oP").onclick=()=>setOv(S.trades);$("oL").onclick=()=>setOv(0);$("oC").onclick=()=>setOv("clear");
+$("oS").onclick=()=>{if($("ow").value===""){$("oerr").textContent="Enter the number of winning trades.";return}setOv($("ow").value)};
+$("od").oninput=()=>{const v=S.ov[Math.floor(num($("od").value,0))];$("ow").value=v==null?"":v};
+$("ovList").onclick=e=>{const k=e.target.dataset.k;if(k){delete S.ov[k];render()}};
+function show(t){S.tab=t;save();document.querySelectorAll("[data-t]").forEach(e=>e.classList.toggle("off",e.dataset.t!==t));
+ document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.go===t));
+ if(t==="charts")Object.values(charts).forEach(c=>c.resize());window.scrollTo({top:0})}
+$("tabs").onclick=e=>{if(e.target.dataset.go)show(e.target.dataset.go)};
+render();show(["dash","charts","sheet","sc","how"].includes(S.tab)?S.tab:"dash");
+</script></body></html>
